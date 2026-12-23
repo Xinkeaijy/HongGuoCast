@@ -73,6 +73,12 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1
 
 脚本会自动完成：复制主程序 → 下载投屏核心（GitHub 直连失败会自动切换国内镜像）→ 创建桌面快捷方式。
 
+> 如果 `git clone` 卡住不动（国内直连 github.com 常见超时），把地址换成镜像即可：
+>
+> ```powershell
+> git clone https://gh-proxy.com/https://github.com/Xinkeaijy/HongGuoCast.git
+> ```
+
 ### 方式三：全手动
 
 1. 下载本仓库，解压到任意目录（例如 `D:\红果大屏`）
