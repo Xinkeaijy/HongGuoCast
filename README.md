@@ -1,7 +1,18 @@
 # 红果大屏 · HongGuoCast
 
+<img src="assets/banner.jpg" alt="红果大屏：手机上的短剧，投到电脑上看" width="100%">
+
 > 把手机上的红果短剧投到电脑屏幕上看：**手机负责播放和解码，电脑只当显示器和音箱**。
 > 8GB 内存的老笔记本也能满帧流畅，带声音，自动去黑边、自动全屏铺满。
+
+<p>
+  <img alt="platform" src="https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078D4?style=flat-square">
+  <img alt="license" src="https://img.shields.io/badge/license-MIT-green?style=flat-square">
+  <img alt="scrcpy" src="https://img.shields.io/badge/scrcpy-5.1-orange?style=flat-square">
+  <img alt="size" src="https://img.shields.io/badge/download-11MB-blue?style=flat-square">
+</p>
+
+> 📖 用手机看 Markdown 不方便？这里有一份[网页版说明](https://xinkeaijy.github.io/HongGuoCast/)，排版更适合直接读。
 
 ![界面预览](assets/preview.png)
 

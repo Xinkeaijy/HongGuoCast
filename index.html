@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>红果大屏 · 手机上的短剧投到电脑看</title>
+<meta name="description" content="把安卓手机上的红果短剧无线投屏到 Windows 电脑：带声音、自动去掉黑边、启动即全屏。基于开源 scrcpy，免费、不装手机 App。">
+<style>
+  :root{
+    --bg:#08090d;
+    --panel:rgba(255,255,255,.045);
+    --line:rgba(255,255,255,.09);
+    --text:#eef1f6;
+    --dim:#9aa3b2;
+    --red:#f4442e;
+    --orange:#ff9a45;
+    --radius:18px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    line-height:1.75;
+    -webkit-font-smoothing:antialiased;
+  }
+  body::before{
+    content:"";
+    position:fixed;
+    inset:-20% -10% auto -10%;
+    height:70vh;
+    background:
+      radial-gradient(45% 55% at 22% 20%, rgba(244,68,46,.22), transparent 70%),
+      radial-gradient(40% 50% at 78% 12%, rgba(255,154,69,.16), transparent 70%);
+    filter:blur(10px);
+    pointer-events:none;
+    z-index:0;
+  }
+  .wrap{position:relative;z-index:1;max-width:980px;margin:0 auto;padding:0 20px 80px}
+
+  /* ===== 顶部横幅 ===== */
+  .hero{padding:34px 0 8px;text-align:center}
+  .hero img{
+    width:100%;
+    border-radius:var(--radius);
+    border:1px solid var(--line);
+    display:block;
+    box-shadow:0 24px 60px -24px rgba(0,0,0,.9);
+  }
+  .hero p.lead{
+    color:var(--dim);
+    font-size:15px;
+    margin:20px auto 0;
+    max-width:640px;
+  }
+
+  /* ===== 通用块 ===== */
+  section{margin-top:52px}
+  h2{
+    font-size:20px;
+    letter-spacing:.3px;
+    margin:0 0 6px;
+    display:flex;
+    align-items:center;
+    gap:10px;
+  }
+  h2::before{
+    content:"";
+    width:4px;height:18px;border-radius:3px;
+    background:linear-gradient(180deg,var(--red),var(--orange));
+    flex:none;
+  }
+  .sub{color:var(--dim);font-size:14px;margin:0 0 18px}
+
+  /* ===== 一键口令 ===== */
+  .cmd{
+    background:linear-gradient(180deg,rgba(244,68,46,.10),rgba(255,255,255,.03));
+    border:1px solid rgba(244,68,46,.32);
+    border-radius:var(--radius);
+    padding:18px 18px 14px;
+    position:relative;
+  }
+  .cmd .label{
+    font-size:12px;color:var(--orange);letter-spacing:1.4px;
+    text-transform:uppercase;margin-bottom:8px;
+  }
+  .cmd code{
+    display:block;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:14.5px;
+    line-height:1.7;
+    color:#fff;
+    word-break:break-word;
+    background:rgba(0,0,0,.35);
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:14px 16px;
+  }
+  .cmd .row{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+  button.copy{
+    appearance:none;
+    border:1px solid rgba(244,68,46,.5);
+    background:linear-gradient(180deg,var(--red),#cf3220);
+    color:#fff;
+    font-size:13.5px;
+    padding:9px 18px;
+    border-radius:10px;
+    cursor:pointer;
+    font-family:inherit;
+    transition:.18s;
+  }
+  button.copy:hover{filter:brightness(1.08)}
+  button.copy.done{background:linear-gradient(180deg,#25a35a,#1d8a4a);border-color:#25a35a}
+  .hint{font-size:13px;color:var(--dim);margin:12px 0 0}
+
+  /* ===== 亮点卡片 ===== */
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .card{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:20px 18px;
+    transition:.2s;
+  }
+  .card:hover{border-color:rgba(244,68,46,.4);transform:translateY(-2px)}
+  .card .ico{font-size:22px;line-height:1;margin-bottom:10px}
+  .card h3{margin:0 0 6px;font-size:15.5px}
+  .card p{margin:0;font-size:13.5px;color:var(--dim);line-height:1.65}
+
+  /* ===== 步骤 ===== */
+  ol.steps{list-style:none;counter-reset:s;padding:0;margin:0;display:grid;gap:12px}
+  ol.steps li{
+    counter-increment:s;
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:16px 18px 16px 58px;
+    position:relative;
+    font-size:14.5px;
+  }
+  ol.steps li::before{
+    counter(s);
+    position:absolute;left:18px;top:16px;
+    width:26px;height:26px;border-radius:8px;
+    display:grid;place-items:center;
+    font-size:13px;font-weight:700;
+    background:linear-gradient(180deg,var(--red),var(--orange));
+    color:#fff;
+  }
+  ol.steps li b{color:#fff}
+  ol.steps li span{color:var(--dim);font-size:13.5px}
+
+  /* ===== 预览图 ===== */
+  .shot{
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    overflow:hidden;
+    background:#111;
+  }
+  .shot img{width:100%;display:block}
+
+  /* ===== 常见问题 ===== */
+  details{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:0;
+    margin-bottom:10px;
+    overflow:hidden;
+  }
+  details summary{
+    cursor:pointer;
+    padding:15px 18px;
+    font-size:14.5px;
+    list-style:none;
+    display:flex;justify-content:space-between;align-items:center;gap:12px;
+  }
+  details summary::-webkit-details-marker{display:none}
+  details summary::after{
+    content:"+";
+    color:var(--orange);font-size:18px;line-height:1;flex:none;
+  }
+  details[open] summary::after{content:"−"}
+  details .body{
+    padding:0 18px 16px;
+    color:var(--dim);
+    font-size:13.8px;
+    line-height:1.75;
+    border-top:1px solid var(--line);
+    padding-top:14px;
+  }
+  details .body code{
+    font-family:ui-monospace,Menlo,Consolas,monospace;
+    font-size:12.8px;
+    background:rgba(0,0,0,.4);
+    border:1px solid var(--line);
+    padding:1px 6px;border-radius:6px;color:#ffd9c9;
+  }
+
+  /* ===== 页脚 ===== */
+  footer{
+    margin-top:60px;padding-top:22px;
+    border-top:1px solid var(--line);
+    color:#6f7887;font-size:12.8px;
+    display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  }
+  footer a{color:#9aa3b2;text-decoration:none;border-bottom:1px dotted rgba(154,163,178,.4)}
+  footer a:hover{color:var(--orange)}
+
+  @media (max-width:760px){
+    .grid{grid-template-columns:1fr}
+    h2{font-size:18px}
+    .hero{padding-top:20px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ===== 顶部 ===== -->
+  <div class="hero">
+    <img src="assets/banner.jpg" alt="红果大屏：手机上的短剧，投到电脑上看">
+    <p class="lead">
+      电脑老旧、内存小，开浏览器播网页版会卡成幻灯片。这个工具让手机负责解码，电脑只负责显示画面和声音——所以哪怕 8GB 内存的老笔记本也能流畅看。
+    </p>
+  </div>
+
+  <!-- ===== 一键口令 ===== -->
+  <section id="install">
+    <h2>一句话装好</h2>
+    <p class="sub">把下面这句发给任何能操作电脑的 AI 助手（豆包、Claude Desktop 等），它会自动下载、安装、在桌面建好快捷方式。</p>
+
+    <div class="cmd">
+      <div class="label">复制这句口令</div>
+      <code id="cmd-text">豆包你好，帮我把 GitHub 上 Xinkeaijy/HongGuoCast 获取到本地，并在桌面创建快捷方式</code>
+      <div class="row">
+        <button class="copy" id="copy-btn">复制口令</button>
+        <button class="copy" id="copy-mirror">复制带镜像的版本</button>
+      </div>
+      <p class="hint">第二条会额外带上国内镜像地址，直连 github.com 卡住时用这条。</p>
+    </div>
+  </section>
+
+  <!-- ===== 亮点 ===== -->
+  <section>
+    <h2>它解决了什么</h2>
+    <p class="sub">开源投屏工具 scrcpy 很强，但默认状态对着"看短剧"这件事并不友好。这三件事是它不管的：</p>
+    <div class="grid">
+      <div class="card">
+        <div class="ico">🔊</div>
+        <h3>声音一起过去</h3>
+        <p>开启音频转发，电脑音箱直接出声，不用把手机音量开到最大。</p>
+      </div>
+      <div class="card">
+        <div class="ico">✂️</div>
+        <h3>自动去掉黑边</h3>
+        <p>每次投屏前先截一张手机画面，自动算出黑边宽度，再按裁剪参数铺满全屏，看起来就像在电脑上直接播视频。</p>
+      </div>
+      <div class="card">
+        <div class="ico">🖥️</div>
+        <h3>启动即全屏</h3>
+        <p>点一下"开始投屏"，画面直接全屏铺满，不用再按快捷键、不用手动缩放。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 三步 ===== -->
+  <section>
+    <h2>三步上手</h2>
+    <p class="sub">第一次用需要开手机的 USB 调试，之后每次只要插上线就行。</p>
+    <ol class="steps">
+      <li>
+        <b>手机开启开发者选项</b><br>
+        <span>设置 → 关于手机 → 连续点"版本号"7 次 → 返回设置进入"开发者选项" → 打开"USB 调试"。</span>
+      </li>
+      <li>
+        <b>用数据线连电脑</b><br>
+        <span>手机上弹出"允许 USB 调试吗"，勾选"一律允许"再点确定。数据线要能传数据，纯充电线不行。</span>
+      </li>
+      <li>
+        <b>双击桌面「红果大屏」</b><br>
+        <span>确认状态显示"已连接"，画质选"平衡"，点"开始投屏"。手机横过来放红果，电脑上就是全屏无黑边的画面。</span>
+      </li>
+    </ol>
+  </section>
+
+  <!-- ===== 预览 ===== -->
+  <section>
+    <h2>工具长这样</h2>
+    <p class="sub">界面只有几个选项，默认值就是最适合看剧的那一档。</p>
+    <div class="shot"><img src="assets/preview.png" alt="红果大屏工具界面"></div>
+  </section>
+
+  <!-- ===== 常见问题 ===== -->
+  <section>
+    <h2>常见问题</h2>
+
+    <details>
+      <summary>电脑还是很卡，怎么办？</summary>
+      <div class="body">
+        把画质从"平衡"降到"流畅"（1024 / 25fps / 4M），能明显降低电脑负担。另外投屏时把浏览器、微信这些吃内存的程序关掉——卡顿的根源通常是内存不足，不是网络。
+      </div>
+    </details>
+
+    <details>
+      <summary>投出来还是有黑边？</summary>
+      <div class="body">
+        确认勾选了"自动去掉黑边"。如果手机画面里有上下方向的暗部，程序会采取保护策略不裁剪。可以先把手机横过来、让视频满屏后再点开始投屏。
+      </div>
+    </details>
+
+    <details>
+      <summary>没有声音？</summary>
+      <div class="body">
+        需要 Android 11 及以上系统才支持音频转发。如果仍然无声，检查手机是否静音、媒体音量是否为 0，以及电脑输出设备是否选对了。
+      </div>
+    </details>
+
+    <details>
+      <summary>能不能不用数据线？</summary>
+      <div class="body">
+        可以。先用数据线连一次，点界面上的"无线投屏"，之后同一 WiFi 下就能脱离线使用。注意无线模式对网络质量敏感，看剧更推荐有线。
+      </div>
+    </details>
+
+    <details>
+      <summary>安全吗？会不会动我的手机？</summary>
+      <div class="body">
+        不会。它基于开源项目 scrcpy，只在电脑端运行，不往手机里装任何 App、不修改系统、不读取手机文件，投屏结束断开连接即可。
+      </div>
+    </details>
+
+    <details>
+      <summary>和浏览器打开网页版有什么区别？</summary>
+      <div class="body">
+        网页版要让电脑自己解码播放，老机器内存吃不消，容易卡顿掉帧。投屏是手机解码、电脑只显示，负载低一个量级。代价是需要手机和电脑连着。
+      </div>
+    </details>
+  </section>
+
+  <!-- ===== 页脚 ===== -->
+  <footer>
+    <div>MIT License · 基于 <a href="https://github.com/Genymobile/scrcpy">scrcpy</a> 5.1（Apache-2.0）</div>
+    <div><a href="https://github.com/Xinkeaijy/HongGuoCast">查看源码</a></div>
+  </footer>
+
+</div>
+
+<script>
+  // ===== 一键复制 =====
+  var CMD = '豆包你好，帮我把 GitHub 上 Xinkeaijy/HongGuoCast 获取到本地，并在桌面创建快捷方式';
+  var CMD_MIRROR = '豆包你好，帮我把 GitHub 上 Xinkeaijy/HongGuoCast 获取到本地，并在桌面创建快捷方式。直连 github.com 卡住的话，改用镜像：git clone https://gh-proxy.com/https://github.com/Xinkeaijy/HongGuoCast.git';
+
+  function flash(btn, text) {
+    var old = btn.textContent;
+    btn.textContent = text;
+    btn.classList.add('done');
+    setTimeout(function () {
+      btn.textContent = old;
+      btn.classList.remove('done');
+    }, 1600);
+  }
+
+  function copy(text, btn) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () {
+        flash(btn, '已复制');
+      }).catch(function () {
+        fallback(text, btn);
+      });
+    } else {
+      fallback(text, btn);
+    }
+  }
+
+  function fallback(text, btn) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); flash(btn, '已复制'); }
+    catch (e) { flash(btn, '复制失败，请手动选'); }
+    document.body.removeChild(ta);
+  }
+
+  document.getElementById('copy-btn').addEventListener('click', function () {
+    copy(CMD, this);
+  });
+  document.getElementById('copy-mirror').addEventListener('click', function () {
+    copy(CMD_MIRROR, this);
+  });
+</script>
+</body>
+</html>
