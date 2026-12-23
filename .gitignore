@@ -1,0 +1,16 @@
+# 投屏核心（安装时下载，不入库）
+scrcpy-win64-v*/
+
+# 运行时产生
+运行日志.txt
+*.zip
+
+# 系统垃圾
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# 编辑器
+.vs/
+.vscode/
+*.user
